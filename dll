@@ -128,7 +128,7 @@ local function placeLine(f, ax, ay, bx, by, t)
 		f.AnchorPoint = V2(0.5, 0.5)
 		f.Position = U2((ax + bx) * 0.5 * ix, 0, (ay + by) * 0.5 * iy, 0)
 		f.Rotation = atan2(dy, dx) * DEG
-		f.Size = U2(sqrt(dx * dx + dy * dy) * ix, 0, max(1.66 * t - 1.68, 0.05) * iy, 0)
+		f.Size = U2(max(sqrt(dx * dx + dy * dy), 1) * ix, 0, max(1.66 * t - 1.68, 0.25) * iy, 0)
 	end
 end
 
