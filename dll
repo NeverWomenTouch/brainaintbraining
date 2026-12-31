@@ -75,7 +75,7 @@ local function getRoot()
 	root.Name = HttpService:GenerateGUID(false)
 	root.IgnoreGuiInset = true
 	root.ResetOnSpawn = false
-	root.DisplayOrder = 15
+	root.DisplayOrder = 2147483647
 	root.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	pcall(function() root.ScreenInsets = Enum.ScreenInsets.None end)
 	local ok = pcall(function() root.Parent = gethui() end)
