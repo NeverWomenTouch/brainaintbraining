@@ -2,6 +2,7 @@ local env = (getgenv and getgenv()) or _G
 local cloneref = cloneref or function(x) return x end
 local CoreGui = cloneref(game:GetService("CoreGui"))
 local HttpService = cloneref(game:GetService("HttpService"))
+local GuiService = cloneref(game:GetService("GuiService"))
 
 local nativeNew = (type(Drawing) == "table" and type(Drawing.new) == "function") and Drawing.new or nil
 
@@ -18,6 +19,7 @@ local DIRTY = setmetatable({}, { __mode = "k" })
 local counter = 0
 local root
 local ix, iy = 1 / 1920, 1 / 1080
+local insetX, insetY = 0, 0
 
 local function family(name)
 	return Font.new("rbxasset://fonts/families/" .. name .. ".json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
@@ -46,6 +48,18 @@ local function readViewport()
 		size = camera and camera.ViewportSize or V2(1920, 1080)
 	end
 	ix, iy = 1 / max(size.X, 1), 1 / max(size.Y, 1)
+	-- Callers (and native Drawing) place things in the camera-viewport coordinate
+	-- space, i.e. WorldToViewportPoint's space, whose origin starts below the Roblox
+	-- top bar / mobile safe area. root ignores that inset and spans the full physical
+	-- screen, so every incoming position has to be shifted by the inset to land in the
+	-- same place root does -- otherwise it's off by exactly the inset amount, which is
+	-- small on desktop (thin top bar) but large relative to a small mobile screen.
+	local ok, topLeft = pcall(function() return GuiService:GetGuiInset() end)
+	if ok and typeof(topLeft) == "Vector2" then
+		insetX, insetY = topLeft.X, topLeft.Y
+	else
+		insetX, insetY = 0, 0
+	end
 end
 
 local flush
@@ -106,11 +120,12 @@ local function rect(parent)
 end
 
 local function place(f, x, y, w, h)
-	f.Position = U2(x * ix, 0, y * iy, 0)
+	f.Position = U2((x + insetX) * ix, 0, (y + insetY) * iy, 0)
 	f.Size = U2(w * ix, 0, h * iy, 0)
 end
 
 local function placeLine(f, ax, ay, bx, by, t)
+	ax, ay, bx, by = ax + insetX, ay + insetY, bx + insetX, by + insetY
 	local dx, dy = bx - ax, by - ay
 	if dx > -0.001 and dx < 0.001 then
 		local w = max(floor(t + 0.5), 1)
@@ -257,7 +272,7 @@ classes.Circle = newClass({
 		if d.ZIndex or all then f.ZIndex = p.ZIndex end
 		if d.Position or d.Radius or d.Thickness or d.Filled or d.Transparency or all then
 			local r = max(p.Radius, 0)
-			f.Position = U2(p.Position.X * ix, 0, p.Position.Y * iy, 0)
+			f.Position = U2((p.Position.X + insetX) * ix, 0, (p.Position.Y + insetY) * iy, 0)
 			if p.Filled then
 				stroke.Enabled = false
 				f.BackgroundTransparency = 1 - p.Transparency
@@ -317,7 +332,7 @@ do
 			if d.ZIndex or all then l.ZIndex = p.ZIndex end
 			if d.Center or d.Position or all then
 				l.AnchorPoint = V2(p.Center and 0.5 or 0, 0)
-				l.Position = U2(p.Position.X * ix, 0, p.Position.Y * iy, 0)
+				l.Position = U2((p.Position.X + insetX) * ix, 0, (p.Position.Y + insetY) * iy, 0)
 			end
 			if d.Visible or all then l.Visible = p.Visible end
 		end,
